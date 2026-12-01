@@ -19,7 +19,6 @@ from torchvision import models as torchvision_models
 from vision_transformer import DINOHead
 import utils
 import vision_transformer as vits
-from tifffile import imread
 import numpy
 from PIL import Image
 import torchvision
@@ -182,9 +181,8 @@ def train_dino(args, save_dir):
         class Multichannel_dataset(datasets.ImageFolder):
                 def __getitem__(self, idx):
                     path, target = self.samples[idx]
-                    image_np= imread(path)
+                    image_np = utils.load_multichannel_tiff(path, selected_channels)
                     image_np=image_np.astype(float)
-                    image_np = image_np[:,:,selected_channels]
                     if args.center_crop:
                         image = torch.from_numpy(image_np).permute(2, 0, 1)
                         transform = transforms.CenterCrop(args.center_crop)

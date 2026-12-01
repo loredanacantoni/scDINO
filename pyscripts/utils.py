@@ -35,6 +35,7 @@ import torch.distributed as dist
 from PIL import ImageFilter, ImageOps
 import torchvision.transforms as transforms
 import torchvision.transforms.functional as TF
+from tifffile import TiffFile
 import random
 import warnings
 warnings.filterwarnings('ignore')
@@ -111,6 +112,24 @@ def normalize_numpy_0_to_1(x):
     if check_nan(x):
         print("x contains nan after normalization")
     return x
+
+
+def load_multichannel_tiff(path, selected_channels=None):
+    with TiffFile(path) as tif_file:
+        series = tif_file.series[0]
+        image = series.asarray()
+        axes = series.axes
+
+    if axes in {"CYX", "SYX"}:
+        image = np.moveaxis(image, 0, -1)
+    elif axes == "YX":
+        image = image[..., np.newaxis]
+    elif axes not in {"YXC", "YXS"}:
+        raise ValueError(f"Unsupported TIFF axes {axes!r} in {path}")
+
+    if selected_channels is not None:
+        image = image[:, :, selected_channels]
+    return image
 
 
 class GaussianBlur(object):

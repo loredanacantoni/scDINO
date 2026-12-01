@@ -1,6 +1,5 @@
 import argparse
 import utils
-from tifffile import imread
 import numpy as np
 import torch.backends.cudnn as cudnn
 import ast
@@ -37,8 +36,7 @@ def extract_and_save_feature_pipeline(args):
 
         def load_image(self, idx, args):
             path, target = self.samples[idx]
-            image = imread(path)
-            image = image[:, :, selected_channels]
+            image = utils.load_multichannel_tiff(path, selected_channels)
             image = image.astype(float)
             if args.center_crop:
                 image = torch.from_numpy(image).permute(2, 0, 1)
