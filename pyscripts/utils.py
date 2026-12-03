@@ -20,6 +20,7 @@ https://github.com/facebookresearch/detr/blob/master/util/misc.py
 from cmath import nan
 from email import utils
 import os
+import inspect
 import sys
 import time
 import math
@@ -269,6 +270,12 @@ def fetch_all_folder_names_of_folder_depth(dataset, index=1, folder_depth=0):
     class_names = list_folders_in_directory(path)
     return class_names
 
+def load_checkpoint(pretrained_weights):
+    load_kwargs = {"map_location": "cpu"}
+    if "weights_only" in inspect.signature(torch.load).parameters:
+        load_kwargs["weights_only"] = False
+    return torch.load(pretrained_weights, **load_kwargs)
+
 
 #adapted from https://discuss.pytorch.org/t/problem-training-gamma-correction/60800/2
 # There are two tricks here. The first is to handle negative inputs by odd symmetry 6; f(-x) is computed as -f(x). The second is to handle zero or close-to-zero inputs by adding a small ‘epsilon’ value to ensure numerical stability.
@@ -280,8 +287,8 @@ def gamma_adjust_wo_nan(tensor,gamma, eps=1e-8, a=1):
     return tensor_adj
 
 def get_pretrained_weights_in_chans(pretrained_weights, checkpoint_key="teacher"):
-     if os.path.isfile(pretrained_weights):
-        state_dict = torch.load(pretrained_weights, map_location="cpu")
+    if os.path.isfile(pretrained_weights):
+        state_dict = load_checkpoint(pretrained_weights)
         if checkpoint_key is not None and checkpoint_key in state_dict:
             print(f"Take key {checkpoint_key} in provided checkpoint dict")
             state_dict_check = state_dict[checkpoint_key]
@@ -289,7 +296,7 @@ def get_pretrained_weights_in_chans(pretrained_weights, checkpoint_key="teacher"
         else:
             try:
                 num_in_chans = state_dict["patch_embed.proj.weight"].shape[1]
-            # print the error of the exception
+            # Report a checkpoint that does not contain model input channels.
             except Exception as e:
                 print(e)
                 print("in_chans not found in checkpoint dict.", state_dict.keys())
@@ -300,7 +307,7 @@ def get_pretrained_weights_in_chans(pretrained_weights, checkpoint_key="teacher"
 
 def load_pretrained_weights(model, pretrained_weights, checkpoint_key, model_name, patch_size):
     if os.path.isfile(pretrained_weights):
-        state_dict = torch.load(pretrained_weights, map_location="cpu")
+        state_dict = load_checkpoint(pretrained_weights)
         if checkpoint_key is not None and checkpoint_key in state_dict:
             print(f"Take key {checkpoint_key} in provided checkpoint dict")
             state_dict = state_dict[checkpoint_key]
