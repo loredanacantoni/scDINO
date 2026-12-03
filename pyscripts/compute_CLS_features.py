@@ -337,10 +337,12 @@ if __name__ == '__main__':
 
         #translate channel indexes to channel names
         def get_channel_name_combi(channel_combi, channel_dict):
-            name_of_channel_combi = ""
-            for channel_number in iter(str(channel_combi)):
-                name_of_channel_combi = "_".join([name_of_channel_combi, channel_dict[int(channel_number)]])
-            return name_of_channel_combi
+            if isinstance(channel_dict, str):
+                channel_dict = ast.literal_eval(channel_dict)
+            return "_".join(
+                str(channel_dict[int(channel_number)])
+                for channel_number in str(channel_combi)
+            )
 
         #concatenate args.selected_channels to string
         selected_channel_str = "".join(str(x) for x in args.selected_channels)
@@ -360,6 +362,7 @@ if __name__ == '__main__':
             model_name = args.pretrained_weights.split('/')[-1].split('.')[0]
             epoch_path = os.path.join(cls_directory, f"channel{channel_names}_model_{model_name}")
         
+        os.makedirs(cls_directory, exist_ok=True)
         np.savetxt(f"{epoch_path}_features.csv", features.cpu().numpy(), delimiter=",")
         with open(os.path.join(cls_directory, "run_log.txt"), "w") as f:
             f.write(f"computing features with seed {args.seed}: \n")
